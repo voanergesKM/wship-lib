@@ -59,7 +59,9 @@ export function SongSheet({
 
     if (block.type === "lyrics") {
       const hasChords = showChords && block.parts.some((p) => Boolean(p.chord));
-      const hasLyrics = block.parts.some((part) => part.lyric.trim().length > 0);
+      const hasLyrics = block.parts.some(
+        (part) => part.lyric.trim().length > 0,
+      );
 
       if (!hasChords && !hasLyrics) return null;
 
@@ -137,7 +139,8 @@ export function SongSheet({
           id={`section-${encodeURIComponent(block.id)}`}
           data-section-id={block.id}
           className={cn(
-            "song-section rounded-xl border bg-card/60 transition-all duration-300",
+            "song-section rounded-xl border bg-card/60",
+            "h-full",
             isGrid ? "p-2 md:p-3 lg:p-4 shadow-xs" : "p-4 my-3",
             isActive &&
               "ring-1 ring-primary border-primary bg-primary/10 shadow-lg",
