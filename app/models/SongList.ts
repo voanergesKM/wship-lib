@@ -41,6 +41,21 @@ const SongListSchema = new Schema(
         },
       },
     ],
+    songKeys: [
+      {
+        _id: false,
+        song: {
+          type: Schema.Types.ObjectId,
+          ref: "Song",
+          required: true,
+        },
+        key: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+      },
+    ],
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

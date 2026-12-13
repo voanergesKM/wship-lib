@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { LayoutGrid, Maximize2, Rows } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { transposeContent } from "@/utils/chordTransposition";
+import { transposeChord, transposeContent } from "@/utils/chordTransposition";
 import { SongControls, SongPreview } from "./SongPreview";
 import { CapoSuggestions } from "./CapoSuggestions";
 import { SongSheet } from "./SongSheet";
@@ -13,6 +13,8 @@ import { useSongDisplayPreferences } from "@/hooks/useSongDisplayPreferences";
 type SongTextProps = {
   content: string;
   songKey?: string;
+  playlistKey?: string;
+  initialTransposeSemitones?: number;
   chordColor?: string;
   activeSectionId?: string | null;
 };
@@ -20,13 +22,18 @@ type SongTextProps = {
 export function SongText({
   content,
   songKey,
+  playlistKey,
+  initialTransposeSemitones = 0,
   chordColor = "#22c55e",
   activeSectionId = null,
 }: SongTextProps) {
   const { songDisplayPreferences, updateSongDisplayPreferences } =
     useSongDisplayPreferences();
   const { fontSize, showChords } = songDisplayPreferences;
-  const [transposeSemitones, setTransposeSemitones] = useState(0);
+  const [transposeOverride, setTransposeOverride] = useState<number | null>(
+    null,
+  );
+  const transposeSemitones = transposeOverride ?? initialTransposeSemitones;
   const [capoFret, setCapoFret] = useState(0);
   const [previousSettings, setPreviousSettings] = useState<{
     capo: number;
@@ -59,15 +66,15 @@ export function SongText({
   };
 
   const handleTransposeUp = () => {
-    setTransposeSemitones((prev) => prev + 1);
+    setTransposeOverride((prev) => (prev ?? initialTransposeSemitones) + 1);
   };
 
   const handleTransposeDown = () => {
-    setTransposeSemitones((prev) => prev - 1);
+    setTransposeOverride((prev) => (prev ?? initialTransposeSemitones) - 1);
   };
 
   const handleResetTranspose = () => {
-    setTransposeSemitones(0);
+    setTransposeOverride(0);
   };
 
   const handleCapoUp = () => {
@@ -120,7 +127,7 @@ export function SongText({
                   className="h-auto whitespace-normal"
                   onClick={() => {
                     setCapoFret(previousSettings.capo);
-                    setTransposeSemitones(previousSettings.transpose);
+                    setTransposeOverride(previousSettings.transpose);
                     setPreviousSettings(null);
                   }}
                 >
@@ -131,6 +138,15 @@ export function SongText({
           }
           extraActions={
             <div className="flex items-center gap-2">
+              {songKey && (playlistKey || transposeSemitones !== 0) && (
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  Тональність:{" "}
+                  {transposeSemitones === initialTransposeSemitones &&
+                  playlistKey
+                    ? playlistKey
+                    : transposeChord(songKey, transposeSemitones)}
+                </span>
+              )}
               {hasSections && (
                 <Button
                   size="icon-xs"

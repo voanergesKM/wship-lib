@@ -106,6 +106,12 @@ export const DELETE = chain<ListSongsRouteParams>()
             sa.song.toString() !== songId,
         );
       }
+      if (list.songKeys) {
+        list.songKeys = list.songKeys.filter(
+          (sk: { song: { toString(): string } }) =>
+            sk.song.toString() !== songId,
+        );
+      }
 
       if (list.songs.length === initialLength) {
         return NextResponse.json(

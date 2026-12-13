@@ -6,6 +6,11 @@ export interface SongListArrangementItem {
   arrangement: SongArrangement;
 }
 
+export interface SongListKeyItem {
+  song: string | { _id: string; title?: string; slug?: string };
+  key: string;
+}
+
 export interface GroupMember {
   userId: {
     _id: string;
@@ -76,6 +81,7 @@ export interface SongListDetails {
   groupId: string;
   songs: PopulatedSongListItem[];
   songArrangements?: SongListArrangementItem[];
+  songKeys?: SongListKeyItem[];
   createdBy: {
     _id: string;
     firstName: string;
@@ -245,6 +251,21 @@ export const groupsService = {
       {
         method: "PATCH",
         body: JSON.stringify({ arrangementId }),
+      },
+    );
+  },
+
+  setSongKey: (
+    groupId: string,
+    listId: string,
+    songId: string,
+    key: string | null,
+  ) => {
+    return baseFetcher<{ success: boolean; list: SongListDetails }>(
+      `/groups/${groupId}/lists/${listId}/songs/${songId}/key`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ key }),
       },
     );
   },

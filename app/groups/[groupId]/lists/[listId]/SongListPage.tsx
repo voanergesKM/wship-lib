@@ -30,9 +30,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   groupsService,
   PopulatedSongListItem,
 } from "@/services/groups.service";
+import {
+  getKeyOptionsForSong,
+  resolveSelectedKeyOption,
+} from "@/utils/songKey";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { useSongArrangements } from "@/hooks/useSongArrangements";
 import { useAuth } from "@/components/providers/AuthContext";
@@ -193,6 +204,23 @@ export function SongListPage({
         setEditingArrangementSong(null);
       },
     });
+
+  const {
+    mutateAsync: setSongKey,
+    isPending: isSettingKey,
+    variables: settingKeyVariables,
+  } = useMutation({
+    mutationFn: ({ songId, key }: { songId: string; key: string | null }) =>
+      groupsService.setSongKey(groupId, listId, songId, key),
+    onSuccess: (response) => {
+      queryClient.setQueryData(["songList", groupId, listId], response.list);
+    },
+    onError: (err: Error) => {
+      toast.error("Не вдалося оновити тональність", {
+        description: err.message,
+      });
+    },
+  });
 
   const handleRename = async () => {
     if (!editedName.trim() || editedName.trim() === list?.name) {
@@ -455,6 +483,11 @@ export function SongListPage({
                   (typeof sa.song === "object" ? sa.song._id : sa.song) ===
                   song._id,
               )?.arrangement;
+              const assignedKey = list.songKeys?.find(
+                (sk) =>
+                  (typeof sk.song === "object" ? sk.song._id : sk.song) ===
+                  song._id,
+              )?.key;
 
               return (
                 <div
@@ -508,15 +541,9 @@ export function SongListPage({
                     >
                       {song.title}
                     </Link>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground items-center">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground items-center">
                       {song.authors && song.authors.length > 0 && (
                         <span>{song.authors.join(", ")}</span>
-                      )}
-                      {song.key && (
-                        <>
-                          <span className="hidden sm:inline">•</span>
-                          <span>Тональність: {song.key}</span>
-                        </>
                       )}
                       {song.bpm && (
                         <>
@@ -524,6 +551,19 @@ export function SongListPage({
                           <span>Темп: {song.bpm} BPM</span>
                         </>
                       )}
+
+                      <span className="hidden sm:inline">•</span>
+                      <SongListKeySelect
+                        baseKey={song.key}
+                        assignedKey={assignedKey}
+                        isSaving={
+                          isSettingKey &&
+                          settingKeyVariables?.songId === song._id
+                        }
+                        onSelect={(nextKey) =>
+                          setSongKey({ songId: song._id, key: nextKey })
+                        }
+                      />
 
                       {/* Arrangement Badge / Trigger */}
                       <span className="hidden sm:inline">•</span>
@@ -606,6 +646,80 @@ export function SongListPage({
         />
       )}
     </div>
+  );
+}
+
+function SongListKeySelect({
+  baseKey,
+  assignedKey,
+  isSaving,
+  onSelect,
+}: {
+  baseKey?: string;
+  assignedKey?: string;
+  isSaving: boolean;
+  onSelect: (key: string | null) => Promise<unknown>;
+}) {
+  const options = useMemo(() => getKeyOptionsForSong(baseKey), [baseKey]);
+  const selectedOption = useMemo(
+    () => (baseKey ? resolveSelectedKeyOption(baseKey, assignedKey) : undefined),
+    [baseKey, assignedKey],
+  );
+
+  if (!baseKey?.trim()) {
+    return (
+      <span
+        className="text-muted-foreground/80"
+        title="Вкажіть базову тональність у пісні, щоб обирати її у списку"
+      >
+        Тональність: не вказана (додайте у пісні)
+      </span>
+    );
+  }
+
+  if (options.length === 0 || !selectedOption) {
+    return (
+      <span
+        className="text-muted-foreground"
+        title="Нерозпізнаний формат базової тональності пісні"
+      >
+        Тональність: {baseKey}
+      </span>
+    );
+  }
+
+  const isOverridden = !selectedOption.isOriginal;
+
+  return (
+    <Select
+      value={selectedOption.value}
+      disabled={isSaving}
+      onValueChange={(nextValue) => {
+        const chosen = options.find((opt) => opt.value === nextValue);
+        void onSelect(chosen && !chosen.isOriginal ? chosen.value : null);
+      }}
+    >
+      <SelectTrigger
+        size="sm"
+        aria-label="Тональність пісні у списку"
+        className={cn(
+          "h-7 data-[size=sm]:h-7 rounded-full px-2.5 text-xs gap-1.5 border transition-colors",
+          isOverridden
+            ? "border-primary/20 bg-primary/10 text-primary font-semibold hover:bg-primary/20"
+            : "border-border/60 bg-muted/40 text-foreground hover:bg-muted/70",
+        )}
+      >
+        <span className="text-muted-foreground font-normal">Тональність:</span>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value} className="text-xs">
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

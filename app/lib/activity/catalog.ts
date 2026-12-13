@@ -133,6 +133,12 @@ export const ACTIVITY_ACTIONS = {
     "playlist",
     z.object({ songId: id, arrangementId: id.nullable() }).strict(),
   ),
+  "playlist.key.updated": action(
+    "Змінив тональність пісні у списку",
+    "playlists",
+    "playlist",
+    z.object({ songId: id, key: z.string().max(20).nullable() }).strict(),
+  ),
   "song.proposal.created": action(
     "Запропонував зміни до пісні",
     "proposals",

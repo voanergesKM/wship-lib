@@ -18,6 +18,8 @@ export function SongView({
   tags,
   authors,
   songKey,
+  playlistKey,
+  initialTransposeSemitones = 0,
   bpm,
   document,
   youtube,
@@ -29,6 +31,8 @@ export function SongView({
   tags: string[];
   authors: string[];
   songKey?: string;
+  playlistKey?: string;
+  initialTransposeSemitones?: number;
   bpm?: number;
   document: string;
   youtube: YouTubeLink[];
@@ -56,6 +60,8 @@ export function SongView({
       <TabsContent value="text">
         <SongText
           songKey={songKey}
+          playlistKey={playlistKey}
+          initialTransposeSemitones={initialTransposeSemitones}
           content={document}
           activeSectionId={activeSectionId}
         />
@@ -73,7 +79,14 @@ export function SongView({
               <MetaItem label="Назва" value={title} />
               <MetaItem label="Автори" value={authors.join(", ")} />
               <MetaItem label="Теги" value={tags.join(", ")} />
-              <MetaItem label="Тональність" value={songKey} />
+              <MetaItem
+                label="Тональність"
+                value={
+                  playlistKey && songKey && initialTransposeSemitones !== 0
+                    ? `${playlistKey} (у списку; оригінал: ${songKey})`
+                    : songKey
+                }
+              />
               <MetaItem label="BPM" value={bpm ? String(bpm) : undefined} />
               <MetaItem
                 label="Видимість"

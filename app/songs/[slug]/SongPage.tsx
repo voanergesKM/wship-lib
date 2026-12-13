@@ -40,6 +40,7 @@ import {
   normalizeYouTubeLinks,
   stringifyYouTubeLinks,
 } from "@/utils/youtubeLinks";
+import { getTransposeSemitones } from "@/utils/songKey";
 import { SongEditForm } from "../_components/SongEditForm";
 import { SongView } from "../_components/SongView";
 import { useSongViewActivity } from "@/hooks/useSongViewActivity";
@@ -219,6 +220,22 @@ export function SongPage({ slug }: { slug: string }) {
     );
     return item?.arrangement || null;
   }, [playlist, data]);
+
+  // Key override assigned to this song in current playlist (if opened from playlist)
+  const playlistKey = useMemo(() => {
+    if (!playlist?.songKeys || !data?._id) return null;
+    const item = playlist.songKeys.find(
+      (sk) =>
+        (typeof sk.song === "object" ? sk.song._id : sk.song) ===
+        data._id.toString(),
+    );
+    return item?.key || null;
+  }, [playlist, data]);
+
+  const playlistTransposeSemitones = useMemo(
+    () => getTransposeSemitones(data?.key, playlistKey),
+    [data?.key, playlistKey],
+  );
 
   // Current active arrangement
   const currentArrangement = useMemo(() => {
@@ -585,6 +602,8 @@ export function SongPage({ slug }: { slug: string }) {
           tags={data.tags ?? []}
           authors={data.authors ?? []}
           songKey={data.key ?? undefined}
+          playlistKey={playlistKey ?? undefined}
+          initialTransposeSemitones={playlistTransposeSemitones}
           bpm={data.bpm ?? undefined}
           document={data.document}
           youtube={youtube}

@@ -124,13 +124,20 @@ export async function DELETE(
       );
     }
 
-    // 1. Remove song and its arrangements from all SongLists
+    // 1. Remove song, its arrangements, and key overrides from all SongLists
     await SongList.updateMany(
-      { $or: [{ songs: song._id }, { "songArrangements.song": song._id }] },
+      {
+        $or: [
+          { songs: song._id },
+          { "songArrangements.song": song._id },
+          { "songKeys.song": song._id },
+        ],
+      },
       {
         $pull: {
           songs: song._id,
           songArrangements: { song: song._id },
+          songKeys: { song: song._id },
         },
       },
     );

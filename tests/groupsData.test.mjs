@@ -78,17 +78,19 @@ test("playlist lookup is scoped to its group and a missing playlist returns 404"
   assert.deepEqual(data.calls.find(([name]) => name === "list"), ["list", { _id: "other-list", groupId: "group" }]);
 });
 
-test("member reads serialize ids/dates and retain populated songs and arrangements", async () => {
+test("member reads serialize ids/dates and retain populated songs, arrangements and songKeys", async () => {
   const list = {
     _id: id("list"), groupId: id("group"),
     songs: [{ _id: id("song"), title: "Пісня", document: "[Am]Текст" }],
     songArrangements: [{ song: id("song"), arrangement: { _id: id("arrangement"), items: [] } }],
+    songKeys: [{ song: id("song"), key: "Bm" }],
     updatedAt: new Date("2026-10-27T12:00:00Z"),
   };
   const data = fixture({ list });
   const result = await data.getSongListDetails("group", "list", "member");
   assert.deepEqual(result, JSON.parse(JSON.stringify(list)));
   assert.equal(result.updatedAt, "2026-10-27T12:00:00.000Z");
+  assert.deepEqual(result.songKeys, [{ song: "song", key: "Bm" }]);
   assert.ok(data.calls.some(([name, field]) => name === "populate" && field === "songArrangements.arrangement"));
 });
 
